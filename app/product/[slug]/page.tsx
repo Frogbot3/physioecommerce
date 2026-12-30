@@ -1,0 +1,17 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { ArrowRight, Check, MessageCircle } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { products, money, whatsappLink } from '@/lib/products';
+import { Breadcrumb, ProductCard, QuantitySelector, useStore } from '../../storefront';
+
+export default function ProductPage() {
+  const params=useParams<{slug:string}>(); const product=products.find(p=>p.slug===params.slug); const [quantity,setQuantity]=useState(1); const [galleryIndex,setGalleryIndex]=useState(0); const {add,openCart}=useStore();
+  if(!product)return <div className="wrap not-found"><h1>We couldn’t find that product.</h1><p>It may have moved or no longer be in our demo catalogue.</p><Link href="/shop" className="button button-dark">Browse products <ArrowRight size={17}/></Link></div>;
+  const orderNow=()=>{const message=`Hello! I am interested in purchasing ${product.name}. Price: ${money(product.price)}. Quantity: ${quantity}. Product URL: ${window.location.href}. Please share the ordering details.`;window.open(whatsappLink(message),'_blank','noopener,noreferrer');};
+  const related=products.filter(p=>p.id!==product.id&&p.category===product.category).concat(products.filter(p=>p.id!==product.id&&p.category!==product.category)).slice(0,4);
+  const gallery=product.images?.length?product.images:[product.image];
+  return <div className="product-detail-page wrap"><Breadcrumb label={product.name}/><div className="product-detail"><div className="detail-gallery"><div className="detail-image"><Image src={gallery[galleryIndex]??gallery[0]} alt={`${product.name}, view ${galleryIndex+1}`} fill sizes="(max-width: 760px) 92vw, 50vw"/><span className="demo-tag">Demo product</span></div>{gallery.length>1&&<div className="detail-thumbnails" role="group" aria-label="Product images">{gallery.map((src,index)=><button key={src} onClick={()=>setGalleryIndex(index)} className={galleryIndex===index?'detail-thumbnail active':'detail-thumbnail'} aria-label={`Show ${product.name} image ${index+1}`} aria-pressed={galleryIndex===index}><Image src={src} alt="" fill sizes="80px"/></button>)}</div>}</div><div className="detail-copy"><span className="detail-category">{product.category}</span><h1>{product.name}</h1><div className="detail-price">{money(product.price)} <span>Demo price</span></div><span className="detail-stock"><i/> {product.availability}</span><p className="detail-description">{product.description}</p><div className="detail-specs"><h2>Product details</h2>{product.specs.map(spec=><div key={spec}><Check size={16}/>{spec}</div>)}</div><div className="detail-order"><div><label>Quantity</label><QuantitySelector quantity={quantity} setQuantity={setQuantity}/></div><button className="button button-dark" onClick={()=>{add(product,quantity);openCart()}}>Add to order list <ArrowRight size={18}/></button><button className="button button-teal" onClick={orderNow}><MessageCircle size={18}/> Order on WhatsApp</button></div><p className="order-assurance">Final availability and pricing are confirmed directly with our team.</p></div></div><section className="section related-products"><div className="section-heading"><div><h2>You may also like</h2><p>Explore more from our demo catalogue.</p></div><Link className="text-link" href="/shop">All products <ArrowRight size={17}/></Link></div><div className="product-grid">{related.map(p=><ProductCard key={p.id} product={p}/>)}</div></section></div>;
+}
